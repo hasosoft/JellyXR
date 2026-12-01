@@ -1,3 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 *.sh text eol=lf
+# Godot rewrites these during a Linux export. Keep them LF so that
+# does not show up as a change on Windows.
+*.import text eol=lf
