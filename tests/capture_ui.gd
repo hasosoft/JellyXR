@@ -15,6 +15,8 @@ func capture() -> void:
 	app.keyboard._type("x")
 	assert(password.text == "x", "Keyboard edits must reach the selected field")
 	assert(password.secret and app.keyboard.editor.secret and app.keyboard.reveal_button.visible, "Password entry starts hidden")
+	var shortcuts: HBoxContainer = app.keyboard.shortcuts
+	assert(not shortcuts.visible, "Scheme shortcuts stay hidden outside the server field")
 	app.keyboard.shift_button.pressed.emit()
 	var shift_style := app.keyboard.shift_button.get_theme_stylebox("normal") as StyleBoxFlat
 	assert(shift_style != null and shift_style.border_color.is_equal_approx(Color("6de3cf")) and not shift_style.bg_color.is_equal_approx(Color("6de3cf")), "One Shift press outlines the key")
@@ -45,7 +47,7 @@ func capture() -> void:
 	app.keyboard.edit(address)
 	await process_frame
 	app.keyboard.uppercase = true
-	var shortcuts: HBoxContainer = app.keyboard.editor.get_parent().get_child(2)
+	assert(shortcuts.visible, "Scheme shortcuts appear for the server address")
 	shortcuts.get_child(0).pressed.emit()
 	assert(address.text == "http://", "The HTTP shortcut stays lowercase with Shift active")
 	app.keyboard.editor.select_all()

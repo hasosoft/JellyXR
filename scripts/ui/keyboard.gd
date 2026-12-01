@@ -16,12 +16,12 @@ var editor: LineEdit
 var heading: Label
 var shift_button: Button
 var reveal_button: Button
+var shortcuts: HBoxContainer
 var letter_keys: Array[Button] = []
 
 func _ready() -> void:
 	theme = Widgets.theme()
-	position = (get_viewport_rect().size - Vector2(830, 680)) / 2.0
-	custom_minimum_size = Vector2(830, 680)
+	custom_minimum_size = Vector2(830, 0)
 	var background := StyleBoxFlat.new()
 	background.bg_color = Color("142632")
 	background.set_border_width_all(3)
@@ -36,11 +36,13 @@ func _ready() -> void:
 	editor.virtual_keyboard_enabled = false
 	editor.text_changed.connect(func(value: String):
 		if is_instance_valid(target): target.text = value)
-	var shortcuts := HBoxContainer.new()
+	shortcuts = HBoxContainer.new()
 	body.add_child(shortcuts)
+	shortcuts.hide()
 	for prefix in ["http://", "https://"]:
 		var key := Widgets.button(prefix, _insert.bind(prefix), shortcuts)
 		key.focus_mode = Control.FOCUS_NONE
+		key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for letters in ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm", ":/.-_@!?#", "$%&*+=()"]:
 		var row := HBoxContainer.new()
 		body.add_child(row)
@@ -60,6 +62,7 @@ func _ready() -> void:
 	Widgets.button("Backspace", _backspace, actions)
 	Widgets.button("Done", hide, actions)
 	_refresh_shift()
+	_fit_keyboard()
 
 func edit(field: LineEdit) -> void:
 	if not is_instance_valid(field): return
@@ -70,6 +73,7 @@ func edit(field: LineEdit) -> void:
 	editor.text = field.text
 	editor.caret_column = editor.text.length()
 	_refresh_reveal()
+	_refresh_shortcuts()
 	show()
 	editor.grab_focus.call_deferred()
 
@@ -106,6 +110,15 @@ func _refresh_shift() -> void:
 		Shift.ONCE: Widgets.outline(shift_button)
 		Shift.LOCK: Widgets.accent(shift_button)
 		_: Widgets.clear_accent(shift_button)
+
+func _refresh_shortcuts() -> void:
+	shortcuts.visible = is_instance_valid(target) and bool(target.get_meta("url", false))
+	_fit_keyboard()
+
+func _fit_keyboard() -> void:
+	update_minimum_size()
+	reset_size()
+	position = (get_viewport_rect().size - size) / 2.0
 
 func _refresh_reveal() -> void:
 	if not is_instance_valid(reveal_button): return

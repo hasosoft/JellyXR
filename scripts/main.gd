@@ -176,6 +176,7 @@ func _show_login() -> void:
 	shell.heading.hide()
 	Widgets.label("Connect to your Jellyfin server", page)
 	var address := _field("https://jellyfin.example.com")
+	address.set_meta("url", true)
 	address.text = settings.server
 	var username := _field("Username")
 	var password := _field("Password", true)
