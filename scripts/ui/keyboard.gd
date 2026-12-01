@@ -14,10 +14,16 @@ var uppercase: bool:
 var editing_password := false
 var editor: LineEdit
 var heading: Label
+const BACKSPACE_DELAY := 0.5
+const BACKSPACE_REPEAT := 0.05
+
 var shift_button: Button
 var reveal_button: Button
+var backspace_button: Button
 var shortcuts: HBoxContainer
 var letter_keys: Array[Button] = []
+var backspace_held := false
+var backspace_wait := 0.0
 
 func _ready() -> void:
 	theme = Widgets.theme()
@@ -59,10 +65,14 @@ func _ready() -> void:
 	shift_button = Widgets.button("Shift", _press_shift, actions)
 	shift_button.focus_mode = Control.FOCUS_NONE
 	Widgets.button("Space", _type.bind(" "), actions)
-	Widgets.button("Backspace", _backspace, actions)
+	backspace_button = Widgets.button("Backspace", func(): pass, actions)
+	backspace_button.focus_mode = Control.FOCUS_NONE
+	backspace_button.button_down.connect(_backspace_down)
+	backspace_button.button_up.connect(_backspace_up)
 	Widgets.button("Done", hide, actions)
 	_refresh_shift()
 	_fit_keyboard()
+	set_process(false)
 
 func edit(field: LineEdit) -> void:
 	if not is_instance_valid(field): return
@@ -91,9 +101,38 @@ func _toggle_reveal() -> void:
 	_refresh_reveal()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible and shift != Shift.OFF:
-		shift = Shift.OFF
-		_refresh_shift()
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible:
+		_stop_backspace()
+		if shift != Shift.OFF:
+			shift = Shift.OFF
+			_refresh_shift()
+
+func _input(event: InputEvent) -> void:
+	if backspace_held and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		_stop_backspace()
+
+func _process(delta: float) -> void:
+	if not backspace_held or not visible:
+		_stop_backspace()
+		return
+	backspace_wait -= delta
+	if backspace_wait > 0.0:
+		return
+	_backspace()
+	backspace_wait = BACKSPACE_REPEAT
+
+func _backspace_down() -> void:
+	backspace_held = true
+	backspace_wait = BACKSPACE_DELAY
+	_backspace()
+	set_process(true)
+
+func _backspace_up() -> void:
+	_stop_backspace()
+
+func _stop_backspace() -> void:
+	backspace_held = false
+	set_process(false)
 
 func _press_shift() -> void:
 	match shift:
