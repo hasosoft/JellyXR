@@ -1,16 +1,22 @@
 class_name VRKeyboard
 extends PanelContainer
 
+enum Shift { OFF, ONCE, LOCK }
+
 var target: LineEdit
-var uppercase := false:
+var shift := Shift.OFF
+var uppercase: bool:
+	get:
+		return shift != Shift.OFF
 	set(value):
-		uppercase = value
+		shift = Shift.LOCK if value else Shift.OFF
 		_refresh_shift()
 var editing_password := false
 var editor: LineEdit
 var heading: Label
 var shift_button: Button
 var reveal_button: Button
+var letter_keys: Array[Button] = []
 
 func _ready() -> void:
 	theme = Widgets.theme()
@@ -42,12 +48,13 @@ func _ready() -> void:
 			var key := Widgets.button(letter, _type.bind(letter), row)
 			key.custom_minimum_size = Vector2(64, 52)
 			key.focus_mode = Control.FOCUS_NONE
+			if letter >= "a" and letter <= "z": letter_keys.append(key)
 	reveal_button = Widgets.attach_password_reveal(editor)
 	reveal_button.pressed.connect(_toggle_reveal)
 	reveal_button.hide()
 	var actions := HBoxContainer.new()
 	body.add_child(actions)
-	shift_button = Widgets.button("Shift", func(): uppercase = not uppercase, actions)
+	shift_button = Widgets.button("Shift", _press_shift, actions)
 	shift_button.focus_mode = Control.FOCUS_NONE
 	Widgets.button("Space", _type.bind(" "), actions)
 	Widgets.button("Backspace", _backspace, actions)
@@ -79,10 +86,26 @@ func _toggle_reveal() -> void:
 	if form_reveal: Widgets.style_password_reveal(form_reveal, target.secret)
 	_refresh_reveal()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible and shift != Shift.OFF:
+		shift = Shift.OFF
+		_refresh_shift()
+
+func _press_shift() -> void:
+	match shift:
+		Shift.OFF: shift = Shift.ONCE
+		Shift.ONCE: shift = Shift.LOCK
+		Shift.LOCK: shift = Shift.OFF
+	_refresh_shift()
+
 func _refresh_shift() -> void:
+	for key in letter_keys:
+		key.text = key.text.to_upper() if uppercase else key.text.to_lower()
 	if not is_instance_valid(shift_button): return
-	if uppercase: Widgets.accent(shift_button)
-	else: Widgets.clear_accent(shift_button)
+	match shift:
+		Shift.ONCE: Widgets.outline(shift_button)
+		Shift.LOCK: Widgets.accent(shift_button)
+		_: Widgets.clear_accent(shift_button)
 
 func _refresh_reveal() -> void:
 	if not is_instance_valid(reveal_button): return
@@ -92,6 +115,9 @@ func _refresh_reveal() -> void:
 
 func _type(value: String) -> void:
 	_insert(value.to_upper() if uppercase else value)
+	if shift == Shift.ONCE and value.length() == 1 and value >= "a" and value <= "z":
+		shift = Shift.OFF
+		_refresh_shift()
 
 func _insert(value: String) -> void:
 	if is_instance_valid(target):

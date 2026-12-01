@@ -81,6 +81,15 @@ static func accent(button_node: Button) -> void:
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button_node.add_theme_color_override(state, Color("071c20"))
 
+static func outline(button_node: Button) -> void:
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var box := surface(Color("202a3d") if state == "normal" else Color("34435b"), 12, 16)
+		box.set_border_width_all(3)
+		box.border_color = Color("6de3cf")
+		button_node.add_theme_stylebox_override(state, box)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button_node.remove_theme_color_override(state)
+
 static func clear_accent(button_node: Button) -> void:
 	for state in ["normal", "hover", "pressed", "focus"]:
 		button_node.remove_theme_stylebox_override(state)
