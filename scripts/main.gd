@@ -179,6 +179,12 @@ func _show_login() -> void:
 	address.text = settings.server
 	var username := _field("Username")
 	var password := _field("Password", true)
+	var reveal := Widgets.attach_password_reveal(password)
+	Widgets.reserve_reveal_space(password, true)
+	reveal.pressed.connect(func():
+		password.secret = not password.secret
+		Widgets.style_password_reveal(reveal, password.secret)
+		keyboard.sync_secret(password))
 	var row := HBoxContainer.new()
 	page.add_child(row)
 	var login := Widgets.button("Sign in", func(): pass, row)

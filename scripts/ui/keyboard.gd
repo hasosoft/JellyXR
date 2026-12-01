@@ -2,9 +2,15 @@ class_name VRKeyboard
 extends PanelContainer
 
 var target: LineEdit
-var uppercase := false
+var uppercase := false:
+	set(value):
+		uppercase = value
+		_refresh_shift()
+var editing_password := false
 var editor: LineEdit
 var heading: Label
+var shift_button: Button
+var reveal_button: Button
 
 func _ready() -> void:
 	theme = Widgets.theme()
@@ -36,22 +42,53 @@ func _ready() -> void:
 			var key := Widgets.button(letter, _type.bind(letter), row)
 			key.custom_minimum_size = Vector2(64, 52)
 			key.focus_mode = Control.FOCUS_NONE
+	reveal_button = Widgets.attach_password_reveal(editor)
+	reveal_button.pressed.connect(_toggle_reveal)
+	reveal_button.hide()
 	var actions := HBoxContainer.new()
 	body.add_child(actions)
-	Widgets.button("Shift", func(): uppercase = not uppercase, actions)
+	shift_button = Widgets.button("Shift", func(): uppercase = not uppercase, actions)
+	shift_button.focus_mode = Control.FOCUS_NONE
 	Widgets.button("Space", _type.bind(" "), actions)
 	Widgets.button("Backspace", _backspace, actions)
 	Widgets.button("Done", hide, actions)
+	_refresh_shift()
 
 func edit(field: LineEdit) -> void:
 	if not is_instance_valid(field): return
 	target = field
 	heading.text = field.placeholder_text
-	editor.secret = field.secret
+	editing_password = field.secret or field.get_node_or_null("Reveal") != null
+	editor.secret = field.secret if editing_password else false
 	editor.text = field.text
 	editor.caret_column = editor.text.length()
+	_refresh_reveal()
 	show()
 	editor.grab_focus.call_deferred()
+
+func sync_secret(field: LineEdit) -> void:
+	if target != field: return
+	editor.secret = field.secret
+	_refresh_reveal()
+
+func _toggle_reveal() -> void:
+	if not editing_password or not is_instance_valid(target): return
+	target.secret = not target.secret
+	editor.secret = target.secret
+	var form_reveal := target.get_node_or_null("Reveal") as Button
+	if form_reveal: Widgets.style_password_reveal(form_reveal, target.secret)
+	_refresh_reveal()
+
+func _refresh_shift() -> void:
+	if not is_instance_valid(shift_button): return
+	if uppercase: Widgets.accent(shift_button)
+	else: Widgets.clear_accent(shift_button)
+
+func _refresh_reveal() -> void:
+	if not is_instance_valid(reveal_button): return
+	reveal_button.visible = editing_password
+	Widgets.reserve_reveal_space(editor, editing_password)
+	if editing_password: Widgets.style_password_reveal(reveal_button, editor.secret)
 
 func _type(value: String) -> void:
 	_insert(value.to_upper() if uppercase else value)

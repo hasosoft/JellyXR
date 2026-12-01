@@ -80,3 +80,55 @@ static func accent(button_node: Button) -> void:
 	button_node.add_theme_stylebox_override("pressed", surface(Color("47bda9"), 12, 16))
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button_node.add_theme_color_override(state, Color("071c20"))
+
+static func clear_accent(button_node: Button) -> void:
+	for state in ["normal", "hover", "pressed", "focus"]:
+		button_node.remove_theme_stylebox_override(state)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button_node.remove_theme_color_override(state)
+
+static func attach_password_reveal(field: LineEdit) -> Button:
+	var reveal := Button.new()
+	reveal.name = "Reveal"
+	reveal.focus_mode = Control.FOCUS_NONE
+	reveal.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	reveal.custom_minimum_size = Vector2(36, 36)
+	reveal.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reveal.add_theme_constant_override("icon_max_width", 22)
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var box := surface(Color("202a3d") if state == "normal" else Color("34435b"), 10, 4)
+		if state in ["hover", "focus"]:
+			box.set_border_width_all(2)
+			box.border_color = Color("6de3cf")
+		reveal.add_theme_stylebox_override(state, box)
+	field.add_child(reveal)
+	reveal.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	reveal.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	reveal.grow_vertical = Control.GROW_DIRECTION_BOTH
+	reveal.offset_left = -54
+	reveal.offset_right = -14
+	reveal.offset_top = -18
+	reveal.offset_bottom = 18
+	style_password_reveal(reveal, field.secret)
+	return reveal
+
+static func reserve_reveal_space(field: LineEdit, reserved: bool) -> void:
+	if not reserved:
+		field.remove_theme_stylebox_override("normal")
+		field.remove_theme_stylebox_override("focus")
+		return
+	for state in ["normal", "focus"]:
+		var box := field.get_theme_stylebox(state, "LineEdit")
+		if box == null: continue
+		var copy := box.duplicate()
+		if copy is StyleBoxFlat:
+			copy.content_margin_right = 62
+		field.add_theme_stylebox_override(state, copy)
+
+static func style_password_reveal(button: Button, hidden: bool) -> void:
+	button.icon = preload("res://assets/icons/material/visibility.svg") if hidden else preload("res://assets/icons/material/visibility_off.svg")
+	button.accessibility_name = "Show password" if hidden else "Hide password"
+	button.tooltip_text = button.accessibility_name
+	var color := Color("f3f5fa") if hidden else Color("6de3cf")
+	for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
+		button.add_theme_color_override(state, color)
